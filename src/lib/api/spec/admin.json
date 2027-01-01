@@ -1,0 +1,2473 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VOSOR API",
+    "description": "API nền tảng kết nối Volunteer (tổ chức tình nguyện) với Sponsor (nhà tài trợ). Lỗi trả về theo ProblemDetail (RFC 9457). Danh sách của API người dùng phân trang theo con trỏ qua cursor, size (trả về content, nextCursor); API quản trị phân trang qua page, size, sort.",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "vosor_admin_session": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Xác thực Quản trị viên",
+      "description": "Phiên đăng nhập của Quản trị viên, tách biệt với tổ chức"
+    },
+    {
+      "name": "Danh mục lĩnh vực",
+      "description": "Quản trị viên thêm, sửa, xóa lĩnh vực (UC64, BR04)"
+    },
+    {
+      "name": "Duyệt xác minh",
+      "description": "Quản trị viên duyệt yêu cầu gắn tick xanh Verified (UC39)"
+    },
+    {
+      "name": "Quản lý tổ chức",
+      "description": "Cảnh cáo, chặn (UC37) và thu hồi Verified (UC63)"
+    },
+    {
+      "name": "Quản lý bài đăng",
+      "description": "Quản trị viên rà soát và xóa bài đăng vi phạm (UC38)"
+    },
+    {
+      "name": "Xử lý báo cáo vi phạm",
+      "description": "Quản trị viên xử lý báo cáo của tổ chức (UC44)"
+    },
+    {
+      "name": "Thống kê",
+      "description": "Số liệu hoạt động của nền tảng (UC40)"
+    }
+  ],
+  "paths": {
+    "/api/v1/admin/auth/login": {
+      "post": {
+        "tags": [
+          "Xác thực Quản trị viên"
+        ],
+        "summary": "Đăng nhập Quản trị viên",
+        "description": "Tạo phiên 7 ngày, token nằm trong cookie HttpOnly riêng của Web admin. Mã lỗi: INVALID_CREDENTIALS (401), LOGIN_LOCKED (429, sai mật khẩu 5 lần trong 15 phút).",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/admin/auth/logout": {
+      "post": {
+        "tags": [
+          "Xác thực Quản trị viên"
+        ],
+        "summary": "Đăng xuất Quản trị viên",
+        "description": "Xóa phiên hiện tại và cookie phiên. Phiên đã hết hạn vẫn trả về 204.",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/me": {
+      "get": {
+        "tags": [
+          "Xác thực Quản trị viên"
+        ],
+        "summary": "Quản trị viên hiện tại",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/fields": {
+      "get": {
+        "tags": [
+          "Danh mục lĩnh vực"
+        ],
+        "summary": "Danh sách lĩnh vực",
+        "description": "Mọi lĩnh vực, xếp theo tên, kèm số tổ chức, Proposal, Package đang dùng.",
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedFieldResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Danh mục lĩnh vực"
+        ],
+        "summary": "Thêm lĩnh vực",
+        "description": "Mã lỗi: VALIDATION_FAILED (400), FIELD_NAME_TAKEN (409).",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/fields/{fieldId}": {
+      "put": {
+        "tags": [
+          "Danh mục lĩnh vực"
+        ],
+        "summary": "Sửa lĩnh vực",
+        "description": "Mã lỗi: VALIDATION_FAILED (400), NOT_FOUND (404), FIELD_NAME_TAKEN (409).",
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "fieldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Danh mục lĩnh vực"
+        ],
+        "summary": "Xóa lĩnh vực",
+        "description": "Chỉ xóa được lĩnh vực chưa được tổ chức, Proposal hay Package nào dùng. Mã lỗi: NOT_FOUND (404), FIELD_IN_USE (409).",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "fieldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations": {
+      "get": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Danh sách tổ chức",
+        "description": "Chỉ gồm tổ chức đã xác thực email, mặc định mới đăng ký trước. Từ khóa tìm trong tên và email, không phân biệt hoa thường và dấu. Sắp xếp được theo accountId, createdAt, email, name, status. Mã lỗi: BAD_REQUEST (400).",
+        "operationId": "search_2",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "organizationType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "VOLUNTEER",
+                "SPONSOR",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "NORMAL",
+                "WARNED",
+                "BLOCKED"
+              ]
+            }
+          },
+          {
+            "name": "verified",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "createdAt,DESC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelManagedOrganizationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{accountId}": {
+      "get": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Chi tiết tổ chức",
+        "description": "Kèm lịch sử cảnh cáo và chặn. Mã lỗi: NOT_FOUND (404).",
+        "operationId": "get_3",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedOrganizationDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{accountId}/block": {
+      "post": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Chặn tổ chức",
+        "description": "Tổ chức chỉ còn quyền như Khách, bài đăng bị ẩn và không nhận Apply/Interest (BR03). Mã lỗi: VALIDATION_FAILED (400), NOT_FOUND (404), ALREADY_BLOCKED (409).",
+        "operationId": "block",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedOrganizationDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{accountId}/revoke-verification": {
+      "post": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Thu hồi Verified",
+        "description": "Bắt buộc kèm cảnh cáo. Yêu cầu Apply/Interest đã gửi vẫn hiệu lực; tổ chức không còn xem được bài Chỉ Verified (BR36). Mã lỗi: VALIDATION_FAILED (400), NOT_FOUND (404), NOT_VERIFIED (409).",
+        "operationId": "revokeVerification",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedOrganizationDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{accountId}/unblock": {
+      "post": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Bỏ chặn tổ chức",
+        "description": "Trạng thái về WARNED nếu còn cảnh cáo hiệu lực, ngược lại NORMAL. Mã lỗi: NOT_FOUND (404), NOT_BLOCKED (409).",
+        "operationId": "unblock",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedOrganizationDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{accountId}/warnings": {
+      "post": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Cảnh cáo tổ chức",
+        "description": "Hiển thị công khai trên portfolio, tự hết hiệu lực khi hết hạn. Tổ chức đang bị chặn vẫn giữ trạng thái bị chặn. Mã lỗi: VALIDATION_FAILED (400), NOT_FOUND (404).",
+        "operationId": "warn",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedOrganizationDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations/{accountId}/warnings/{warningId}/remove": {
+      "post": {
+        "tags": [
+          "Quản lý tổ chức"
+        ],
+        "summary": "Gỡ cảnh cáo",
+        "description": "Chỉ khi cảnh cáo đang hiệu lực và đã qua 7 ngày (BR34). Mã lỗi: NOT_FOUND (404), WARNING_NOT_REMOVABLE (409).",
+        "operationId": "removeWarning",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "warningId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedOrganizationDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/posts": {
+      "get": {
+        "tags": [
+          "Quản lý bài đăng"
+        ],
+        "summary": "Danh sách bài đăng để rà soát",
+        "description": "Mọi bài chưa xóa, kể cả bài Chỉ mình tôi và bài của tổ chức đang bị chặn; mặc định mới nhất trước. Từ khóa tìm trong caption, không phân biệt hoa thường và dấu. Sắp xếp được theo id, createdAt, updatedAt. Mã lỗi: BAD_REQUEST (400).",
+        "operationId": "search_1",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "authorAccountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "PUBLIC",
+                "VERIFIED_ONLY",
+                "ONLY_ME"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "createdAt,DESC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelPostResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/posts/{postId}": {
+      "get": {
+        "tags": [
+          "Quản lý bài đăng"
+        ],
+        "summary": "Xem một bài đăng",
+        "description": "Mã lỗi: NOT_FOUND (404, không tồn tại hoặc đã xóa).",
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/posts/{postId}/delete": {
+      "post": {
+        "tags": [
+          "Quản lý bài đăng"
+        ],
+        "summary": "Xóa bài đăng vi phạm",
+        "description": "Bắt buộc kèm cảnh cáo chủ bài (BR01); yêu cầu đã gửi qua bài vẫn còn. Mã lỗi: VALIDATION_FAILED (400), NOT_FOUND (404).",
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports": {
+      "get": {
+        "tags": [
+          "Xử lý báo cáo vi phạm"
+        ],
+        "summary": "Danh sách báo cáo",
+        "description": "Mặc định báo cáo gửi trước xếp trước; hàng chờ xử lý là status=PENDING. Sắp xếp được theo id, createdAt, handledAt. Mã lỗi: BAD_REQUEST (400).",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "PENDING",
+                "RESOLVED",
+                "DISMISSED"
+              ]
+            }
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "PORTFOLIO",
+                "POST"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "createdAt,ASC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/{reportId}": {
+      "get": {
+        "tags": [
+          "Xử lý báo cáo vi phạm"
+        ],
+        "summary": "Chi tiết báo cáo",
+        "description": "Mã lỗi: NOT_FOUND (404).",
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/{reportId}/dismiss": {
+      "post": {
+        "tags": [
+          "Xử lý báo cáo vi phạm"
+        ],
+        "summary": "Bỏ qua báo cáo",
+        "description": "Mã lỗi: NOT_FOUND (404), REPORT_ALREADY_HANDLED (409).",
+        "operationId": "dismiss",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/{reportId}/resolve": {
+      "post": {
+        "tags": [
+          "Xử lý báo cáo vi phạm"
+        ],
+        "summary": "Xử lý báo cáo",
+        "description": "Áp dụng biện pháp và chuyển báo cáo sang Đã xử lý trong cùng một giao dịch (BR02). Báo cáo portfolio: WARN hoặc BLOCK. Báo cáo bài đăng: DELETE_POST kèm WARN; bài đã bị xóa từ trước thì chỉ WARN. Mã lỗi: VALIDATION_FAILED, INVALID_REPORT_ACTIONS (400), NOT_FOUND (404), REPORT_ALREADY_HANDLED, ALREADY_BLOCKED (409).",
+        "operationId": "resolve",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/statistics": {
+      "get": {
+        "tags": [
+          "Thống kê"
+        ],
+        "summary": "Xem thống kê",
+        "description": "Ngày dạng yyyy-MM-dd, theo GMT+7, tính cả hai đầu. Bỏ trống to là hôm nay, bỏ trống from là 30 ngày tính tới to. Mã lỗi: INVALID_DATE_RANGE (400).",
+        "operationId": "summarize",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/verification-requests": {
+      "get": {
+        "tags": [
+          "Duyệt xác minh"
+        ],
+        "summary": "Danh sách yêu cầu chờ duyệt",
+        "description": "Mặc định yêu cầu gửi trước xếp trước.",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "createdAt,ASC",
+                "id,ASC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelVerificationRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/verification-requests/{id}": {
+      "get": {
+        "tags": [
+          "Duyệt xác minh"
+        ],
+        "summary": "Chi tiết yêu cầu xác minh",
+        "description": "Mã lỗi: NOT_FOUND (404).",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/verification-requests/{id}/accept": {
+      "post": {
+        "tags": [
+          "Duyệt xác minh"
+        ],
+        "summary": "Chấp nhận yêu cầu",
+        "description": "Gắn tick xanh cho tổ chức. Mã lỗi: NOT_FOUND (404), VERIFICATION_ALREADY_REVIEWED (409).",
+        "operationId": "accept",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/verification-requests/{id}/deny": {
+      "post": {
+        "tags": [
+          "Duyệt xác minh"
+        ],
+        "summary": "Từ chối yêu cầu",
+        "description": "Bắt buộc có lý do. Mã lỗi: VALIDATION_FAILED (400), NOT_FOUND (404), VERIFICATION_ALREADY_REVIEWED (409).",
+        "operationId": "deny",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DenyVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRequestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityResponse": {
+        "type": "object",
+        "properties": {
+          "newVolunteers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Volunteer mới đăng ký, đã xác thực email"
+          },
+          "newSponsors": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sponsor mới đăng ký, đã xác thực email"
+          },
+          "posts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bài đăng, không tính bài đã xóa"
+          },
+          "applyRequests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Yêu cầu Apply, không tính yêu cầu đã xóa hoặc đã gửi lại"
+          },
+          "interestRequests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Yêu cầu Interest, không tính yêu cầu đã xóa hoặc đã gửi lại"
+          }
+        },
+        "required": [
+          "applyRequests",
+          "interestRequests",
+          "newSponsors",
+          "newVolunteers",
+          "posts"
+        ]
+      },
+      "AdminResponse": {
+        "type": "object",
+        "description": "Quản trị viên thực hiện",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "BlockRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Lý do chặn, sẽ được nêu trong email gửi đối tác của tổ chức",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "BlockResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "violationReportId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Báo cáo vi phạm dẫn tới việc chặn"
+          },
+          "blockedBy": {
+            "$ref": "#/components/schemas/AdminResponse"
+          },
+          "blockedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unblockedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unblockedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "blockedAt",
+          "blockedBy",
+          "id",
+          "reason",
+          "unblockedAt",
+          "unblockedBy",
+          "violationReportId"
+        ]
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id tài khoản tổ chức, hoặc id Quản trị viên nếu role = ADMIN"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "VOLUNTEER",
+              "SPONSOR",
+              "ADMIN"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Trạng thái tài khoản tổ chức; BLOCKED chỉ có quyền như Khách. Null với Quản trị viên",
+            "enum": [
+              "NORMAL",
+              "WARNED",
+              "BLOCKED",
+              null
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "status"
+        ]
+      },
+      "DeletePostRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Lời cảnh cáo, hiển thị công khai trên portfolio",
+            "minLength": 1
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thời hạn cảnh cáo, tính bằng ngày",
+            "maximum": 365,
+            "minimum": 7
+          }
+        },
+        "required": [
+          "durationDays",
+          "message"
+        ]
+      },
+      "DenyVerificationRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Lý do từ chối, tổ chức sẽ thấy",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DismissReportRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Ghi chú nội bộ của Quản trị viên"
+          }
+        }
+      },
+      "FieldRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "FieldResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "name"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "clb@example.com",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/CurrentUserResponse"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Thời điểm phiên hết hạn"
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Token phiên, chỉ có khi client = MOBILE; Web nhận token qua cookie HttpOnly"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "token",
+          "user"
+        ]
+      },
+      "ManagedFieldResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organizationCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số tổ chức đang dùng"
+          },
+          "proposalCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số Proposal đang dùng"
+          },
+          "packageCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số Package đang dùng"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "name",
+          "organizationCount",
+          "packageCount",
+          "proposalCount"
+        ]
+      },
+      "ManagedOrganizationDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/ManagedOrganizationResponse"
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Mọi cảnh cáo, mới nhất trước",
+            "items": {
+              "$ref": "#/components/schemas/ManagedWarningResponse"
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "description": "Mọi lần chặn, mới nhất trước",
+            "items": {
+              "$ref": "#/components/schemas/BlockResponse"
+            }
+          }
+        },
+        "required": [
+          "blocks",
+          "organization",
+          "warnings"
+        ]
+      },
+      "ManagedOrganizationResponse": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "organizationType": {
+            "type": "string",
+            "description": "VOLUNTEER hoặc SPONSOR",
+            "enum": [
+              "VOLUNTEER",
+              "SPONSOR",
+              "ADMIN"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email đăng nhập"
+          },
+          "status": {
+            "type": "string",
+            "description": "Trạng thái tài khoản (BR33)",
+            "enum": [
+              "NORMAL",
+              "WARNED",
+              "BLOCKED"
+            ]
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Có tick xanh Verified"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "accountId",
+          "createdAt",
+          "email",
+          "name",
+          "organizationType",
+          "status",
+          "verified"
+        ]
+      },
+      "ManagedWarningResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "VIOLATION_REPORT",
+              "POST_DELETED",
+              "PRESENT_VIOLATION",
+              "VERIFICATION_REVOKED"
+            ]
+          },
+          "referenceId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Id báo cáo, bài đăng hoặc phiên Present, tùy reason"
+          },
+          "issuedBy": {
+            "$ref": "#/components/schemas/AdminResponse"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "removedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Đang hiệu lực"
+          },
+          "removable": {
+            "type": "boolean",
+            "description": "Gỡ được: đang hiệu lực và đã qua 7 ngày"
+          }
+        },
+        "required": [
+          "active",
+          "expiresAt",
+          "id",
+          "issuedBy",
+          "message",
+          "reason",
+          "referenceId",
+          "removable",
+          "removedAt",
+          "removedBy",
+          "startedAt"
+        ]
+      },
+      "OrganizationResponse": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "organizationType": {
+            "type": "string",
+            "description": "VOLUNTEER hoặc SPONSOR",
+            "enum": [
+              "VOLUNTEER",
+              "SPONSOR",
+              "ADMIN"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "URL tạm thời của logo, hạn 5 phút; không lưu lại"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Có tick xanh Verified"
+          },
+          "status": {
+            "type": "string",
+            "description": "Trạng thái tài khoản (BR33)",
+            "enum": [
+              "NORMAL",
+              "WARNED",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "logoUrl",
+          "name",
+          "organizationType",
+          "status",
+          "verified"
+        ]
+      },
+      "OverviewResponse": {
+        "type": "object",
+        "properties": {
+          "volunteers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số Volunteer đã xác thực email"
+          },
+          "sponsors": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số Sponsor đã xác thực email"
+          },
+          "pendingVerificationRequests": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingReports": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "warnedOrganizations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số tổ chức đang bị cảnh cáo"
+          },
+          "blockedOrganizations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số tổ chức đang bị chặn"
+          },
+          "openProposals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openPackages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "blockedOrganizations",
+          "openPackages",
+          "openProposals",
+          "pendingReports",
+          "pendingVerificationRequests",
+          "sponsors",
+          "volunteers",
+          "warnedOrganizations"
+        ]
+      },
+      "PackageItemResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimatedValue": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Giá trị ước tính, VNĐ"
+          }
+        },
+        "required": [
+          "estimatedValue",
+          "name",
+          "quantity",
+          "unit"
+        ]
+      },
+      "PackageResponse": {
+        "type": "object",
+        "description": "Package theo thông tin hiện hành",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "CASH: hiện kim; IN_KIND: hiện vật",
+            "enum": [
+              "CASH",
+              "IN_KIND"
+            ]
+          },
+          "cashAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Số tiền của Package hiện kim, VNĐ"
+          },
+          "expectedBenefits": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "CLOSED thì bài đăng không nhận Apply/Interest",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ]
+          },
+          "fieldIds": {
+            "type": "array",
+            "description": "Id lĩnh vực, tra tên ở GET /fields",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "items": {
+            "type": "array",
+            "description": "Danh sách của Package hiện vật",
+            "items": {
+              "$ref": "#/components/schemas/PackageItemResponse"
+            }
+          }
+        },
+        "required": [
+          "cashAmount",
+          "description",
+          "expectedBenefits",
+          "fieldIds",
+          "id",
+          "items",
+          "name",
+          "status",
+          "type"
+        ]
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "number",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "PagedModelManagedOrganizationResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagedOrganizationResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
+      },
+      "PagedModelPostResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
+      },
+      "PagedModelReportResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
+      },
+      "PagedModelVerificationRequestResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerificationRequestResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
+      },
+      "PostResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "author": {
+            "$ref": "#/components/schemas/OrganizationResponse",
+            "description": "Tổ chức đăng bài"
+          },
+          "caption": {
+            "type": "string",
+            "description": "Nội dung do tổ chức nhập, có thể chứa HTML; client phải lọc trước khi hiển thị"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "VERIFIED_ONLY",
+              "ONLY_ME"
+            ]
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chỉ có ở bài của Volunteer"
+          },
+          "packages": {
+            "type": "array",
+            "description": "Chỉ có ở bài của Sponsor",
+            "items": {
+              "$ref": "#/components/schemas/PackageResponse"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "author",
+          "caption",
+          "createdAt",
+          "id",
+          "packages",
+          "proposal",
+          "updatedAt",
+          "visibility"
+        ]
+      },
+      "ProposalResponse": {
+        "type": "object",
+        "description": "Proposal theo thông tin hiện hành",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "participantCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "scaleLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL",
+              "REGIONAL",
+              "NATIONAL",
+              "INTERNATIONAL",
+              null
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "null nếu diễn ra trong một ngày"
+          },
+          "requiredBudget": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Ngân sách cần, VNĐ"
+          },
+          "offeredBenefits": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "CLOSED thì bài đăng không nhận Apply/Interest",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ]
+          },
+          "fieldIds": {
+            "type": "array",
+            "description": "Id lĩnh vực, tra tên ở GET /fields",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "description",
+          "endDate",
+          "fieldIds",
+          "id",
+          "location",
+          "name",
+          "offeredBenefits",
+          "participantCount",
+          "requiredBudget",
+          "scaleLevel",
+          "startDate",
+          "status"
+        ]
+      },
+      "ReportPartyResponse": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "organizationType": {
+            "type": "string",
+            "description": "VOLUNTEER hoặc SPONSOR",
+            "enum": [
+              "VOLUNTEER",
+              "SPONSOR",
+              "ADMIN"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "WARNED",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "name",
+          "organizationType",
+          "status"
+        ]
+      },
+      "ReportResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "PORTFOLIO",
+              "POST"
+            ]
+          },
+          "targetId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "PORTFOLIO: id tài khoản tổ chức; POST: id bài đăng"
+          },
+          "reported": {
+            "$ref": "#/components/schemas/ReportPartyResponse",
+            "description": "Tổ chức bị báo cáo, hoặc chủ của bài đăng bị báo cáo"
+          },
+          "postCaption": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Caption của bài đăng, có thể chứa HTML; client phải lọc trước khi hiển thị"
+          },
+          "targetDeleted": {
+            "type": "boolean",
+            "description": "Bài đăng bị báo cáo đã bị xóa"
+          },
+          "reporter": {
+            "$ref": "#/components/schemas/ReportPartyResponse",
+            "description": "Tổ chức gửi báo cáo"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actions": {
+            "type": "array",
+            "description": "Biện pháp đã áp dụng",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WARN",
+                "BLOCK",
+                "DELETE_POST"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "handledBy": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Id Quản trị viên xử lý"
+          },
+          "handledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "adminNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "actions",
+          "adminNote",
+          "createdAt",
+          "handledAt",
+          "handledBy",
+          "id",
+          "postCaption",
+          "reason",
+          "reported",
+          "reporter",
+          "status",
+          "targetDeleted",
+          "targetId",
+          "targetType"
+        ]
+      },
+      "ResolveReportRequest": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "description": "PORTFOLIO: WARN hoặc BLOCK. POST: DELETE_POST và WARN; bài đã bị xóa từ trước thì chỉ WARN",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WARN",
+                "BLOCK",
+                "DELETE_POST"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "warning": {
+            "$ref": "#/components/schemas/WarningInput",
+            "description": "Bắt buộc khi có WARN, ngược lại để trống"
+          },
+          "blockReason": {
+            "type": "string",
+            "description": "Bắt buộc khi có BLOCK, ngược lại để trống"
+          },
+          "note": {
+            "type": "string",
+            "description": "Ghi chú nội bộ của Quản trị viên"
+          }
+        },
+        "required": [
+          "actions"
+        ]
+      },
+      "StatisticsResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày đầu của khoảng thời gian (GMT+7)"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Ngày cuối, tính cả ngày này"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/OverviewResponse",
+            "description": "Số hiện tại, không theo khoảng thời gian"
+          },
+          "activity": {
+            "$ref": "#/components/schemas/ActivityResponse",
+            "description": "Số phát sinh trong khoảng thời gian"
+          }
+        },
+        "required": [
+          "activity",
+          "from",
+          "overview",
+          "to"
+        ]
+      },
+      "VerificationRequestResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Id tổ chức, dùng để mở portfolio"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email đăng nhập của tổ chức"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nội dung tổ chức gửi kèm"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "DENIED"
+            ]
+          },
+          "denyReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lý do, chỉ có khi status = DENIED"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "accountId",
+          "createdAt",
+          "denyReason",
+          "email",
+          "id",
+          "message",
+          "reviewedAt",
+          "status"
+        ]
+      },
+      "WarningInput": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Lời cảnh cáo, hiển thị công khai trên portfolio",
+            "minLength": 1
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thời hạn, tính bằng ngày",
+            "maximum": 365,
+            "minimum": 7
+          }
+        },
+        "required": [
+          "durationDays",
+          "message"
+        ]
+      },
+      "WarningRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Lời cảnh cáo, hiển thị công khai trên portfolio",
+            "minLength": 1
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thời hạn, tính bằng ngày",
+            "maximum": 365,
+            "minimum": 7
+          }
+        },
+        "required": [
+          "durationDays",
+          "message"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "description": "Token phiên trong header, dùng cho Mobile app và AI Service",
+        "scheme": "bearer"
+      },
+      "vosor_session": {
+        "type": "apiKey",
+        "description": "Cookie phiên của tổ chức (Web client)",
+        "name": "vosor_session",
+        "in": "cookie"
+      },
+      "vosor_admin_session": {
+        "type": "apiKey",
+        "description": "Cookie phiên của Quản trị viên (Web admin)",
+        "name": "vosor_admin_session",
+        "in": "cookie"
+      }
+    }
+  }
+}

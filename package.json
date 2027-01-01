@@ -13,6 +13,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "api:pull": "node scripts/pull-openapi.mjs",
+    "api:generate": "openapi-typescript src/lib/api/spec/public.json -o src/lib/api/schema/public.d.ts && openapi-typescript src/lib/api/spec/admin.json -o src/lib/api/schema/admin.d.ts",
+    "api:check": "openapi-typescript src/lib/api/spec/public.json -o src/lib/api/schema/public.d.ts --check && openapi-typescript src/lib/api/spec/admin.json -o src/lib/api/schema/admin.d.ts --check",
     "prepare": "husky"
   },
   "dependencies": {
@@ -21,6 +24,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "next": "^16.5.3",
+    "openapi-fetch": "^0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "^4.24.1",
@@ -43,6 +47,7 @@
     "husky": "^9.1.7",
     "jsdom": "^29.1.1",
     "lint-staged": "^17.7.1",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
