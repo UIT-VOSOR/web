@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+
+import { ScreenPlaceholder } from "@/components/common/screen-placeholder";
+
+export const metadata: Metadata = { title: "Package của tôi" };
+
+export default function Page() {
+  return <ScreenPlaceholder title="Package của tôi" />;
+}
