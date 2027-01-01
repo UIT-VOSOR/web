@@ -1,0 +1,2 @@
+# Luôn dùng LF để Prettier và hook chạy giống nhau trên Windows, macOS, Linux
+* text=auto eol=lf

@@ -1,0 +1,5 @@
+# Các file trong .gitignore đã được Prettier tự bỏ qua
+public
+package-lock.json
+skills-lock.json
+*.md

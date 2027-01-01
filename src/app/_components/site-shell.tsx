@@ -21,7 +21,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <HeaderActions />
         </Suspense>
       </SiteHeader>
-      <main className="mx-auto flex w-full max-w-[1248px] flex-1 flex-col px-6 py-8">{children}</main>
+      <main className="mx-auto flex w-full max-w-[1248px] flex-1 flex-col px-6 py-8">
+        {children}
+      </main>
       <div className="pointer-events-none fixed right-4 bottom-8 z-40 flex flex-col items-end gap-3 md:right-10">
         <Suspense>
           <FloatingButtons />

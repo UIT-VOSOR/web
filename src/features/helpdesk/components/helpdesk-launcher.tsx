@@ -34,7 +34,10 @@ export function HelpdeskLauncher({ aboveCreateButton }: { aboveCreateButton: boo
                 Trợ lý AI · chỉ đọc dữ liệu bạn được xem
               </Dialog.Description>
             </div>
-            <Dialog.Close aria-label="Đóng trợ lý AI" className="flex cursor-pointer text-text-muted">
+            <Dialog.Close
+              aria-label="Đóng trợ lý AI"
+              className="flex cursor-pointer text-text-muted"
+            >
               <Icon name="close" />
             </Dialog.Close>
           </div>
