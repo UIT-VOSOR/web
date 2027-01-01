@@ -5,7 +5,7 @@ import Link from "next/link";
 import { startTransition } from "react";
 
 import { Icon, type IconName } from "./icon";
-import { InitialsAvatar } from "./initials-avatar";
+import { OrganizationAvatar } from "./organization-avatar";
 
 export type AccountMenuItem = { label: string; href: string; icon: IconName };
 
@@ -16,14 +16,14 @@ const itemStyles =
 export function AccountMenu({
   name,
   email,
-  avatarVariant,
+  role,
   area = "site",
   items = [],
   onLogout,
 }: {
   name: string;
   email?: string;
-  avatarVariant?: "VOLUNTEER" | "SPONSOR";
+  role?: "VOLUNTEER" | "SPONSOR";
   area?: "site" | "admin";
   items?: AccountMenuItem[];
   onLogout: () => Promise<void>;
@@ -37,7 +37,7 @@ export function AccountMenu({
         aria-label={`Tài khoản ${name}`}
         className="flex shrink-0 cursor-pointer items-center gap-2 rounded-control text-small font-semibold"
       >
-        <InitialsAvatar name={name} variant={avatarVariant} />
+        <OrganizationAvatar name={name} role={role} />
         <span className="hidden max-w-48 truncate md:inline">{name}</span>
         <Icon name="chevron-down" className="text-text-muted" />
       </Menu.Trigger>
@@ -49,7 +49,7 @@ export function AccountMenu({
             }`}
           >
             <div className="flex items-center gap-2.5 p-3">
-              <InitialsAvatar name={name} variant={avatarVariant} />
+              <OrganizationAvatar name={name} role={role} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-small font-semibold">{name}</p>
                 {email && <p className="truncate text-cap text-text-muted">{email}</p>}

@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 
-import { buttonStyles } from "./button-link";
+import { Button } from "@/components/ui/button";
+
 import { StatusMessage } from "./status-message";
 
 /**
@@ -19,9 +20,7 @@ export function ErrorState({ error, retry }: { error: unknown; retry: () => void
       title="Không tải được trang"
       description="Hệ thống đang gặp sự cố hoặc không phản hồi. Vui lòng thử lại sau ít phút."
     >
-      <button type="button" onClick={() => retry()} className={buttonStyles("primary")}>
-        Thử lại
-      </button>
+      <Button onClick={() => retry()}>Thử lại</Button>
     </StatusMessage>
   );
 }

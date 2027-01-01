@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Bricolage_Grotesque } from "next/font/google";
 
+import { Toaster } from "@/components/ui/toast";
+
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -25,7 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="vi"
       className={`h-full antialiased ${beVietnamPro.variable} ${bricolageGrotesque.variable}`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

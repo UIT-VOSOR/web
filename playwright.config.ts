@@ -22,6 +22,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
+    // Mở trang /ui-kit trên bản production để kiểm thử component.
+    env: { UI_KIT: "1" },
     url: baseURL,
     timeout: 180_000,
   },

@@ -8,6 +8,16 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Tắt các luật trùng với Prettier, phải đặt sau các cấu hình khác.
   prettier,
+  {
+    // `cn` gốc không biết token của VOSOR; file do `shadcn add` sinh ra cũng phải đổi sang import này.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [{ name: "cn", message: "Dùng cn từ @/lib/utils." }] },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

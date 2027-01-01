@@ -61,7 +61,7 @@ async function HeaderActions() {
       <AccountMenu
         name={viewer.name}
         email={viewer.email}
-        avatarVariant={viewer.role}
+        role={viewer.role}
         items={accountMenuItems(viewer.role)}
         onLogout={logout}
       />

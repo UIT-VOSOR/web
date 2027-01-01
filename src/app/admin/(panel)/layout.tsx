@@ -8,7 +8,7 @@ import { logoutAdmin } from "@/features/auth/actions";
 // TODO(#15): chỉ cho Quản trị viên vào, chưa đăng nhập thì chuyển về trang đăng nhập quản trị.
 export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-1 bg-surface-canvas-admin">
+    <div data-area="admin" className="flex min-h-dvh flex-1 bg-surface-canvas-admin">
       <Suspense fallback={<div className="w-[248px] shrink-0 bg-text-primary" />}>
         <AdminSidebar />
       </Suspense>

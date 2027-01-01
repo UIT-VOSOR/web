@@ -1,11 +1,15 @@
 /** Khung icon, kích thước và vị trí phần vẽ bên trong, đo từ Figma. File SVG nằm ở `public/icons`. */
 const icons = {
   bell: { box: 20, width: 15.9668, height: 15.9667, x: 2.017, y: 1.6 },
+  calendar: { box: 18, width: 13.8, height: 14.55, x: 2.1, y: 1.35 },
   chat: { box: 24, width: 17.8, height: 16.8, x: 3.1, y: 4.1 },
   "chevron-down": { box: 16, width: 9.8, height: 5.8, x: 3.1, y: 5.1 },
+  "chevron-down-md": { box: 18, width: 10.8, height: 6.3, x: 3.6, y: 5.85 },
+  "check-sm": { box: 14, width: 9.96667, height: 7.34167, x: 2.017, y: 3.475 },
   clock: { box: 20, width: 16.8, height: 16.8, x: 1.6, y: 1.6 },
   close: { box: 20, width: 11.8, height: 11.8, x: 4.1, y: 4.1 },
   "close-lg": { box: 26, width: 14.8, height: 14.8, x: 5.6, y: 5.6 },
+  "close-md": { box: 22, width: 12.8, height: 12.8, x: 4.6, y: 4.6 },
   edit: { box: 24, width: 17.8, height: 17.8, x: 3.1, y: 3.1 },
   file: { box: 20, width: 11.8, height: 16.8, x: 4.1, y: 1.6 },
   home: { box: 24, width: 17.8, height: 17.8, x: 3.1, y: 3.1 },
